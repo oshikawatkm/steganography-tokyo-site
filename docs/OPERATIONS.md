@@ -76,7 +76,8 @@ flowchart LR
 │   ├── style.css         全ページ共通スタイル
 │   └── bg.jpg            背景写真
 └── docs/
-    └── OPERATIONS.md     このファイル（運用ドキュメント）
+    ├── OPERATIONS.md         このファイル（運用ドキュメント）
+    └── DOMAIN-TRANSFER.md    ドメイン移管手順＋移管後の再公開
 ```
 
 **メニュー（全ページ共通）**: TOP / ABOUT US / ART WORKS / EVENT(→Luma) / CONTACT(→X)
