@@ -76,8 +76,7 @@ flowchart LR
 │   ├── style.css         全ページ共通スタイル
 │   └── bg.jpg            背景写真
 └── docs/
-    ├── OPERATIONS.md     このファイル
-    └── HANDOVER.md       移管マニュアル
+    └── OPERATIONS.md     このファイル（運用ドキュメント）
 ```
 
 **メニュー（全ページ共通）**: TOP / ABOUT US / ART WORKS / EVENT(→Luma) / CONTACT(→X)
