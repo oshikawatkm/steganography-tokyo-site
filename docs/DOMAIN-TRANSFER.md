@@ -1,17 +1,17 @@
-# STEGANOGRAPHY TOKYO — ドメインを Cloudflare へ移す手順（＋移管後の再公開）
+# STEGANOGRAPHY TOKYO — DNS を Cloudflare へ移す手順（＋公開維持/再公開）
 
 サイト（GitHub リポジトリ）の管理は新管理者 `mmemeemeee-ops` へ移管済み。
-残作業は **ドメイン `steganography.tokyo` を Cloudflare に移すこと**と、**移管後の公開維持/再公開**。
+残作業は **ドメイン `steganography.tokyo` の DNS を Cloudflare に移すこと**（登録はお名前.comのまま）と、**移行後の公開維持/再公開**。
 
 新管理者は **Cloudflare** を使うと決定。「Cloudflare にする」には2段階あり、分けて考えます。
 
 | レイヤー | 内容 | `.tokyo` | 本手順 |
 |---|---|---|---|
-| **DNS を Cloudflare に** | ドメインはお名前.com登録のまま、**ネームサーバーだけ Cloudflare** に向けて DNS を Cloudflare で管理 | ✅ どのTLDでも可 | **推奨・必須**（§2）|
-| レジストラ移管 | ドメイン登録自体を Cloudflare Registrar へ | ⚠️ **対応要確認（未確認）** | 任意（§4）|
+| **DNS を Cloudflare に** | ドメインはお名前.com登録のまま、**ネームサーバーだけ Cloudflare** に向けて DNS を Cloudflare で管理 | ✅ 可能 | **これを行う**（§2）|
+| レジストラ移管 | ドメイン登録自体を Cloudflare Registrar へ | ❌ **非対応（確認済み）** | 行わない（§4）|
 
-> まず「DNS を Cloudflare に」を行えば、登録をどこに置くかに関わらず Cloudflare で運用できます。
-> レジストラ移管は、Cloudflare が `.tokyo` に対応していれば後から追加で行えばOK（非対応ならお名前.com登録のままで問題なし）。
+> **確認済み: Cloudflare Registrar は `.tokyo` に対応していません**（Cloudflare 公式 [TLD policies](https://www.cloudflare.com/tld-policies) の対応TLD一覧に `tokyo` は無く、coming soon にも無い。2026-12 時点）。
+> したがって **ドメイン登録はお名前.comのまま**にし、**DNS（ネームサーバー）だけ Cloudflare に向ける**構成にします。これで Cloudflare で DNS を管理でき、サイト運用に支障はありません。
 
 ```mermaid
 flowchart LR
@@ -85,15 +85,15 @@ DNS は正しいのに HTTPS 証明書が出ない/壊れた時は、GitHub 側�
 
 ---
 
-## 4. （任意）レジストラを Cloudflare Registrar に移管
+## 4. レジストラ移管について（結論: 行わない）
 
-DNS を Cloudflare に移した後、登録自体も Cloudflare に寄せたい場合のみ。
+**Cloudflare Registrar は `.tokyo` に対応していない**ことを確認済み（§冒頭の表を参照）。
+そのため **ドメイン登録を Cloudflare に移すことはできません**。登録は **お名前.com のまま**にします。
 
-1. **`.tokyo` が Cloudflare Registrar の対応TLDか確認**（Cloudflare ダッシュボードの Registrar で判定。**未確認のため要確認**）。非対応なら**この手順は行わず、登録はお名前.comのまま**で運用（DNSはCloudflareなので実害なし）。
-2. 対応している場合: お名前.comで **ドメインロック解除 + AuthCode（認証鍵）取得**。
-3. Cloudflare の Registrar で移管申請（AuthCode 入力）→ 承認。
-4. **制限**: 登録直後や前回移管から **60日以内は移管不可**。更新期限の直前も避ける。
-5. 移管後も DNS は Cloudflare のままなので、サイトへの影響はなし。自動更新を Cloudflare 側で確認。
+- 登録がお名前.com、DNS が Cloudflare、という構成で問題なく運用できます（§2・§3）。
+- ドメインの**更新・自動更新の管理はお名前.com側**で継続（更新料もお名前.com）。現オーナーが引き続き支払う場合はその旨を新管理者と取り決める。アカウント自体の引き継ぎが必要なら別途相談。
+- 将来 Cloudflare が `.tokyo` に対応したら、その時点で移管を検討すればよい（必須ではない）。
+- どうしても「お名前.com以外のレジストラ」に移したい場合は、`.tokyo` 対応の別レジストラ（例: Porkbun 等）を選ぶことになるが、Cloudflare Registrar は選べない。
 
 ---
 
@@ -117,7 +117,7 @@ curl -sI https://steganography.tokyo/ | head -1
 - [ ] Cloudflare 上に §1 の5本があり、**すべて DNS only（グレー）**
 - [ ] apex A×4（GitHub）、subdomain A（VPS）が移行後も解決する
 - [ ] サイトが HTTPS で表示（GitHub Pages のカスタムドメイン/Enforce HTTPS 有効）
-- [ ] （移管した場合）ドメインが Cloudflare Registrar 配下で自動更新 ON
+- [ ] ドメイン登録はお名前.comのまま・**自動更新 ON**（.tokyoはCloudflare Registrar非対応のため移管しない）
 - [ ] 不要になった お名前.com 側 DNS レコードは放置でOK（NSがCloudflareなら参照されない）
 
 ---
@@ -126,7 +126,7 @@ curl -sI https://steganography.tokyo/ | head -1
 
 - **GitHub Pages / VPS のレコードは「DNS only（グレー）」**。オレンジ（プロキシ）にしない（まずは）。
 - **ネームサーバーの変更は「お名前.com」側**で行う（登録はお名前.comのままのため）。Cloudflare はネームサーバーを提供するだけ。
-- **別レジストラ移管（§4）と DNS 移行（§2）は別物**。DNS 移行だけでも Cloudflare 運用は成立する。
+- **登録はお名前.comのまま・DNSだけCloudflare**（`.tokyo` はCloudflare Registrar非対応）。この構成でCloudflare運用は成立する。
 - **`lightning-overwrites`（VPS）レコードを忘れず Cloudflare に入れる**（別管理者のサブドメイン）。
 - リポジトリ内の **`CNAME` / `.nojekyll` / `.well-known/`** は消さない。
 - （おまけ）DNS が Cloudflare になると、将来 **問い合わせメール転送（Cloudflare Email Routing・無料）** も同じ画面で設定できる。
