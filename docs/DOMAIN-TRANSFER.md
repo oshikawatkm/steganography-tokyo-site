@@ -1,141 +1,133 @@
-# STEGANOGRAPHY TOKYO — ドメイン移管手順（お名前.com）＋移管後の再公開
+# STEGANOGRAPHY TOKYO — ドメインを Cloudflare へ移す手順（＋移管後の再公開）
 
 サイト（GitHub リポジトリ）の管理は新管理者 `mmemeemeee-ops` へ移管済み。
-残作業は **ドメイン `steganography.tokyo`（お名前.com 管理）の移管**と、**移管後にサイトを再公開**すること。
+残作業は **ドメイン `steganography.tokyo` を Cloudflare に移すこと**と、**移管後の公開維持/再公開**。
 
-> 最重要: ドメイン移管で **DNS レコードを壊さない / 移管先で正しく再設定する**。
-> apex の A レコードが GitHub Pages を指している限り、サイトは公開され続けます。
+新管理者は **Cloudflare** を使うと決定。「Cloudflare にする」には2段階あり、分けて考えます。
 
----
-
-## 1. 現在の DNS（移管後もこの状態を保つ）
-
-ネームサーバー: `01〜04.dnsv.jp`（お名前.com）
-
-| ホスト名 | TYPE | 値 | 用途 |
+| レイヤー | 内容 | `.tokyo` | 本手順 |
 |---|---|---|---|
-| （空=apex）| A | `185.199.108.153` | GitHub Pages |
-| （空=apex）| A | `185.199.109.153` | GitHub Pages |
-| （空=apex）| A | `185.199.110.153` | GitHub Pages |
-| （空=apex）| A | `185.199.111.153` | GitHub Pages |
-| `lightning-overwrites` | A | `45.76.207.118` | VPS（別管理者）|
+| **DNS を Cloudflare に** | ドメインはお名前.com登録のまま、**ネームサーバーだけ Cloudflare** に向けて DNS を Cloudflare で管理 | ✅ どのTLDでも可 | **推奨・必須**（§2）|
+| レジストラ移管 | ドメイン登録自体を Cloudflare Registrar へ | ⚠️ **対応要確認（未確認）** | 任意（§4）|
 
-この5本が移管後も同じであれば、サイトもサブドメインも公開が維持されます。
-
----
-
-## 2. 移管方法の選択
+> まず「DNS を Cloudflare に」を行えば、登録をどこに置くかに関わらず Cloudflare で運用できます。
+> レジストラ移管は、Cloudflare が `.tokyo` に対応していれば後から追加で行えばOK（非対応ならお名前.com登録のままで問題なし）。
 
 ```mermaid
-flowchart TD
-  Q{新管理者が使う環境は?} -->|お名前.com を使う| B1[方法1: お名前ID間で移管<br/>（推奨・DNS維持）]
-  Q -->|別のレジストラを使う| B2[方法2: 別レジストラへ移管<br/>（AuthCode・DNS再設定が必要）]
-  Q -->|このドメイン専用の<br/>お名前アカウントを丸ごと渡す| B3[方法3: アカウントごと譲渡]
+flowchart LR
+  A[Cloudflareにサイト追加<br/>steganography.tokyo] --> B[DNSレコードを登録<br/>※GitHub用A×4は Grey/DNS only]
+  B --> C[お名前.comで<br/>ネームサーバーをCloudflareへ変更]
+  C --> D[Cloudflareがゾーン有効化]
+  D --> E[サイト公開を維持]
 ```
-
-### 方法1: お名前ID 間でドメイン移管（推奨）
-新管理者もお名前.comを使う場合。**DNS/ネームサーバーが維持される**ので、サイトは止まりません。
-
-1. 新管理者が**お名前.com アカウント（お名前ID）を作成**（既にあればそれを使用）。
-2. 現オーナーがお名前.com Navi で **「ドメイン移管（お名前ID間）」**を実行し、対象 `steganography.tokyo` を新管理者のお名前ID宛に移管申請。
-3. 新管理者が移管を**承認**。
-4. 移管後、新管理者アカウントで **DNSレコード設定**を開き、§1 の5本がそのまま残っているか確認。
-5. 新管理者が**自動更新（Whois/更新設定）を有効化**。
-
-### 方法2: 別レジストラへ移管（AuthCode）
-新管理者が別業者（Cloudflare Registrar / Google Domains後継 / バリュードメイン等）を使う場合。
-
-1. 現オーナーがお名前.comで **ドメインロックを解除**し、**AuthCode（認証鍵/Auth Code）**を取得。
-2. 新管理者が移管先レジストラで**移管申請**（AuthCode を入力）。
-3. 承認メール等の手続きを完了。
-4. **注意（.tokyo の制限）**: ドメイン登録直後や前回移管から**60日以内は移管不可**。期限切れ間際も避ける。
-5. **重要**: 別レジストラへ移すと **DNS は自動で引き継がれません**。移管先で **§1 の5本を必ず再入力**（→ §3 の再公開手順へ）。
-6. 登録者情報（WHOIS）を新管理者に更新。
-
-### 方法3: お名前アカウントごと譲渡
-**このドメイン専用の**お名前.comアカウントなら最短。
-
-1. 現オーナーのお名前.comログインを新管理者へ引き継ぐ。
-2. 引き継ぎ後、新管理者が**パスワード・登録連絡先（メール/電話）・2段階認証**を再設定。
-3. DNSはそのまま維持されるのでサイトは止まらない。
-> 他のドメインも同じアカウントにある場合はこの方法を避ける（全部渡ってしまう）。
 
 ---
 
-## 3. 移管後：サイトを再公開する
+## 1. 現在の DNS（Cloudflare に移すレコード）
 
-### ケースA: DNS が維持された（方法1 / 方法3）
-基本的に**サイトは止まらず公開継続**。確認だけでOK。
+ネームサーバー: 現在 `01〜04.dnsv.jp`（お名前.com）→ これを Cloudflare に変える。
 
-```bash
-curl -sI https://steganography.tokyo/ | head -1          # HTTP/2 200
-dig +short steganography.tokyo @8.8.8.8                   # 185.199.x ×4
-```
-→ 200 かつ 185.199.x が返れば公開中。何もしなくてよい。
+| ホスト名 | TYPE | 値 | Cloudflare の Proxy | 用途 |
+|---|---|---|---|---|
+| `steganography.tokyo`（apex / `@`）| A | `185.199.108.153` | **DNS only（グレー）** | GitHub Pages |
+| `steganography.tokyo`（apex / `@`）| A | `185.199.109.153` | **DNS only（グレー）** | GitHub Pages |
+| `steganography.tokyo`（apex / `@`）| A | `185.199.110.153` | **DNS only（グレー）** | GitHub Pages |
+| `steganography.tokyo`（apex / `@`）| A | `185.199.111.153` | **DNS only（グレー）** | GitHub Pages |
+| `lightning-overwrites` | A | `45.76.207.118` | **DNS only（グレー）** | VPS（別管理者）|
 
-### ケースB: DNS が切り替わった（方法2・別レジストラ）
-新しいレジストラの DNS 管理画面で **§1 の5本を再設定**すると、サイトが再公開されます。
-
-**手順:**
-1. 移管先レジストラの DNS 設定で、apex に **A レコード4本**を追加:
-   ```
-   185.199.108.153
-   185.199.109.153
-   185.199.110.153
-   185.199.111.153
-   ```
-2. サブドメイン `lightning-overwrites` に **A レコード**を追加: `45.76.207.118`
-3. （任意）IPv6 対応する場合、apex に AAAA 4本:
-   `2606:50c0:8000::153` / `8001::153` / `8002::153` / `8003::153`
-4. （任意）`www` を使うなら CNAME: `mmemeemeee-ops.github.io.`
-5. 反映を確認:
-   ```bash
-   dig +short steganography.tokyo @8.8.8.8     # 185.199.x ×4 が返る
-   ```
-6. DNS が GitHub を指したら、**GitHub Pages 側**（リポジトリ `mmemeemeee-ops/steganography-tokyo-site`）:
-   - Settings → Pages → **Custom domain** が `steganography.tokyo` になっているか確認（リポジトリ内の `CNAME` ファイルにより通常は自動設定）。
-   - DNS が正しく向くと **Let's Encrypt 証明書が自動発行**される（数分〜最大数十分）。
-   - 発行後に **Enforce HTTPS** を ON。
-7. 最終確認:
-   ```bash
-   curl -sI https://steganography.tokyo/ | head -1          # HTTP/2 200
-   ```
-
-### 証明書が発行されない / 詰まった場合のリセット
-DNS は正しいのに HTTPS 証明書がいつまでも出ない時は、**カスタムドメインを一旦外して再追加**すると発行がリセットされます。
-
-- 簡単な方法: リポジトリの **`CNAME` ファイルを一度削除してコミット → ビルド完了を待つ → `CNAME` を元の内容（`steganography.tokyo`）で再追加してコミット**。これで証明書の再発行が走ります。
-- その後 Enforce HTTPS を ON。
-- 背景: 初回にドメインがパーキング等を指していると検証に失敗してバックオフが起きるため。DNS が正しくなった後にリセットすると発行されます。
+> **Proxy は必ず「DNS only（グレーの雲）」にする。** オレンジ（プロキシ）にすると、GitHub Pages / VPS がそれぞれ持つ HTTPS 証明書と Cloudflare のプロキシが二重になり、証明書エラーやリダイレクトループの原因になる。まずはグレーで「今と同じ挙動」にするのが安全。
 
 ---
 
-## 4. 移管後の確認チェックリスト
+## 2. 手順：DNS を Cloudflare に移す（必須）
+
+### 新管理者（mmemeemeee-ops）側
+1. **Cloudflare アカウント作成**（Free プランでOK）。
+2. ダッシュボードで **「Add a site（サイトを追加）」→ `steganography.tokyo`** を入力し、**Free** を選択。
+3. Cloudflare が既存 DNS を自動スキャンして取り込む。**§1 の5本が入っているか必ず確認**し、足りなければ手動追加。
+   - 全て **Proxy status = DNS only（グレー）** にする。
+4. Cloudflare が割り当てる **2つのネームサーバー**（例 `xxx.ns.cloudflare.com` / `yyy.ns.cloudflare.com`）を控える。
+
+### 現オーナー（お名前.com 側）＝ネームサーバー変更
+5. **お名前.com Navi → ネームサーバーの設定 → ネームサーバーの変更** で、`steganography.tokyo` のネームサーバーを
+   **「その他のネームサーバーを利用」**にして、手順4の **Cloudflare の2つ**に置き換える（`01-04.dnsv.jp` を削除）。
+6. 保存。レジストリへの反映は数分〜数時間（最大72h）。
+
+### 反映確認
+7. Cloudflare がゾーンを **Active** にすると通知が来る。確認:
+   ```bash
+   dig steganography.tokyo NS +short            # *.ns.cloudflare.com が返る
+   dig +short steganography.tokyo @8.8.8.8       # 185.199.x ×4（GitHub）
+   dig +short lightning-overwrites.steganography.tokyo @8.8.8.8   # 45.76.207.118
+   ```
+
+> ネームサーバーを Cloudflare に向けた時点で、**お名前.com 側（dnsv.jp）の DNSレコード設定は使われなくなる**。以後 DNS は Cloudflare で管理する。
+
+---
+
+## 3. 移管後：サイト公開を維持／確認する
+
+DNS レコード（§1）が Cloudflare 上で正しく（グレーで）設定されていれば、**サイトは止まらず公開が維持**されます。GitHub Pages 側の再設定は基本不要。
 
 ```bash
-# サイト（HTTPS 200）
-curl -sI https://steganography.tokyo/ | head -1
+curl -sI https://steganography.tokyo/ | head -1    # HTTP/2 200
+```
 
-# apex が GitHub Pages を指す（185.199.x ×4）
+- GitHub Pages のカスタムドメイン（`steganography.tokyo`）と証明書は、apex が GitHub の IP を指している限り**そのまま有効**（Let's Encrypt 自動更新も継続）。
+- 念のため GitHub（`mmemeemeee-ops/steganography-tokyo-site` → Settings → Pages）で **Custom domain = steganography.tokyo**、**Enforce HTTPS = ON** を確認。
+
+### 万一、証明書が不調になった場合のリセット
+DNS は正しいのに HTTPS 証明書が出ない/壊れた時は、GitHub 側でカスタムドメインをリセット:
+- リポジトリの **`CNAME` ファイルを一度削除してコミット → ビルド完了を待つ → `CNAME` を `steganography.tokyo` の内容で再追加してコミット**。これで証明書が再発行される（数分〜最大数十分）。その後 Enforce HTTPS を ON。
+
+### （参考）Cloudflare プロキシを使いたくなったら
+将来 apex をオレンジ（プロキシ）にする場合は、**Cloudflare の SSL/TLS モードを「Full」以上**にし、GitHub Pages の Enforce HTTPS を ON にしておくこと。設定を誤ると証明書エラーやループになるため、**当面はグレー（DNS only）推奨**。
+
+---
+
+## 4. （任意）レジストラを Cloudflare Registrar に移管
+
+DNS を Cloudflare に移した後、登録自体も Cloudflare に寄せたい場合のみ。
+
+1. **`.tokyo` が Cloudflare Registrar の対応TLDか確認**（Cloudflare ダッシュボードの Registrar で判定。**未確認のため要確認**）。非対応なら**この手順は行わず、登録はお名前.comのまま**で運用（DNSはCloudflareなので実害なし）。
+2. 対応している場合: お名前.comで **ドメインロック解除 + AuthCode（認証鍵）取得**。
+3. Cloudflare の Registrar で移管申請（AuthCode 入力）→ 承認。
+4. **制限**: 登録直後や前回移管から **60日以内は移管不可**。更新期限の直前も避ける。
+5. 移管後も DNS は Cloudflare のままなので、サイトへの影響はなし。自動更新を Cloudflare 側で確認。
+
+---
+
+## 5. 移管後の確認チェックリスト
+
+```bash
+# ネームサーバーが Cloudflare
+dig steganography.tokyo NS +short
+
+# apex が GitHub Pages（185.199.x ×4）
 dig +short steganography.tokyo @8.8.8.8
 
 # サブドメイン(VPS)維持
 dig +short lightning-overwrites.steganography.tokyo @8.8.8.8   # 45.76.207.118
+
+# サイト（HTTPS 200）
+curl -sI https://steganography.tokyo/ | head -1
 ```
 
-- [ ] ドメインが新管理者のアカウント／レジストラ配下になった
-- [ ] §1 の DNS 5本が移管後も同じ（apex A×4、subdomain A）
-- [ ] サイトが HTTPS で表示される（証明書有効）
-- [ ] GitHub Pages のカスタムドメイン＝`steganography.tokyo`、Enforce HTTPS = ON
-- [ ] ドメインの**自動更新**が新管理者アカウントで有効
-- [ ] 登録者情報（WHOIS）が新管理者
+- [ ] ネームサーバーが `*.ns.cloudflare.com` になった
+- [ ] Cloudflare 上に §1 の5本があり、**すべて DNS only（グレー）**
+- [ ] apex A×4（GitHub）、subdomain A（VPS）が移行後も解決する
+- [ ] サイトが HTTPS で表示（GitHub Pages のカスタムドメイン/Enforce HTTPS 有効）
+- [ ] （移管した場合）ドメインが Cloudflare Registrar 配下で自動更新 ON
+- [ ] 不要になった お名前.com 側 DNS レコードは放置でOK（NSがCloudflareなら参照されない）
 
 ---
 
-## 5. 注意点
+## 6. 注意点
 
-- **apex の A レコード4本（185.199.x）を消さない/変えない**。これがサイト本体。消すと公開停止。
-- **別レジストラ移管（方法2）は DNS が自動で引き継がれない**。移管先で §1 を必ず再入力。
-- **`lightning-overwrites`（VPS）**のレコードも忘れず引き継ぐ（別管理者のサブドメイン）。
-- リポジトリ内の **`CNAME` / `.nojekyll` / `.well-known/`** は消さない（カスタムドメイン・NIP-05 の維持に必要）。
+- **GitHub Pages / VPS のレコードは「DNS only（グレー）」**。オレンジ（プロキシ）にしない（まずは）。
+- **ネームサーバーの変更は「お名前.com」側**で行う（登録はお名前.comのままのため）。Cloudflare はネームサーバーを提供するだけ。
+- **別レジストラ移管（§4）と DNS 移行（§2）は別物**。DNS 移行だけでも Cloudflare 運用は成立する。
+- **`lightning-overwrites`（VPS）レコードを忘れず Cloudflare に入れる**（別管理者のサブドメイン）。
+- リポジトリ内の **`CNAME` / `.nojekyll` / `.well-known/`** は消さない。
+- （おまけ）DNS が Cloudflare になると、将来 **問い合わせメール転送（Cloudflare Email Routing・無料）** も同じ画面で設定できる。
 - 日常運用は [OPERATIONS.md](OPERATIONS.md) を参照。
